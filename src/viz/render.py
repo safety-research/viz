@@ -47,6 +47,10 @@ _SIZE = re.compile(r'<svg[^>]*?width="([\d.]+)"[^>]*?height="([\d.]+)"')
 _FONT_PROBES = ["400 13px 'DM Sans'", "600 13px 'DM Sans'", "italic 400 13px 'DM Sans'", "400 16px Newsreader",
                 "600 22px Newsreader", "italic 400 16px Newsreader", "400 13px 'JetBrains Mono'",
                 "600 13px 'JetBrains Mono'"]
+# An installed Chrome (VIZ_BROWSER_CHANNEL) sometimes takes the screenshot before it has painted the page at its new
+# viewport size; the PNG is then one part of the figure, repeated as tiles (issue #14). This waits for two animation
+# frames, after which the page is painted.
+_PAINTED_JS = "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
 
 
 class Renderer:
@@ -84,6 +88,7 @@ class Renderer:
 
     def png(self, svg: str, path: Path | None = None, scale: float = 2) -> bytes:
         pg, w, h = self._load(svg, scale)
+        pg.evaluate(_PAINTED_JS)
         data = pg.screenshot(type="png", clip={"x": 0, "y": 0, "width": w, "height": h})
         if path:
             Path(path).write_bytes(data)
