@@ -70,7 +70,7 @@ class Renderer:
         if pg is None:  # one page per scale; fonts load once, later figures swap the body in place
             pg = self._browser.new_page(device_scale_factor=scale)
             f = Path(self._dir.name) / f"page{len(self._pages)}.html"
-            f.write_text(_page("", w, h))
+            f.write_text(_page("", w, h), encoding="utf-8")
             pg.goto(f.as_uri(), wait_until="load")
             pg.evaluate("ps => Promise.all(ps.map(p => document.fonts.load(p)))", _FONT_PROBES)
             self._pages[scale] = pg
@@ -98,7 +98,7 @@ class Renderer:
             f = Path(self._dir.name) / "page-html.html"
             f.write_text(f'<!doctype html><html><head><meta charset="utf-8"><style>{_file_faces()}'
                          f"html,body{{margin:0;padding:0;background:{'transparent' if transparent else '#FFFFFF'}}}"
-                         f"</style></head><body>{html}</body></html>")
+                         f"</style></head><body>{html}</body></html>", encoding="utf-8")
             pg.goto(f.as_uri(), wait_until="load")
             pg.evaluate("ps => Promise.all(ps.map(p => document.fonts.load(p)))", _FONT_PROBES)
             pg.evaluate("() => document.fonts.ready")

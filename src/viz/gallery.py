@@ -52,17 +52,17 @@ def template(name: str) -> Path:
 
 def about(name: str) -> str:
     """A template's short name, the first line of its docstring: its card's caption and its heading."""
-    return (ast.get_docstring(ast.parse(template(name).read_text())) or name).split("\n")[0].rstrip(".")
+    return (ast.get_docstring(ast.parse(template(name).read_text(encoding="utf-8"))) or name).split("\n")[0].rstrip(".")
 
 
 def describe(name: str) -> str:
     """What a template shows, the rest of its docstring: the line under its heading on the examples page."""
-    return (ast.get_docstring(ast.parse(template(name).read_text())) or "").partition("\n")[2].strip()
+    return (ast.get_docstring(ast.parse(template(name).read_text(encoding="utf-8"))) or "").partition("\n")[2].strip()
 
 
 def code(name: str) -> str:
     """A template's code as the examples page shows it: everything after the docstring."""
-    src = template(name).read_text()
+    src = template(name).read_text(encoding="utf-8")
     return "\n".join(src.splitlines()[ast.parse(src).body[0].end_lineno:]).strip("\n")
 
 
@@ -143,9 +143,9 @@ def readme_gallery() -> str:
 
 
 def update_readme(path: Path) -> None:
-    s = path.read_text()
+    s = path.read_text(encoding="utf-8")
     a, b = s.index(README_START), s.index(README_END) + len(README_END)
-    path.write_text(s[:a] + readme_gallery() + s[b:])
+    path.write_text(s[:a] + readme_gallery() + s[b:], encoding="utf-8")
 
 
 def examples() -> str:

@@ -14,13 +14,13 @@ SKILL = ROOT / "skills" / "viz" / "SKILL.md"
 
 
 def test_skill_is_in_the_skills_cli_layout():
-    front = SKILL.read_text().split("---")[1]
+    front = SKILL.read_text(encoding="utf-8").split("---")[1]
     assert re.search(r"^name: viz$", front, re.M) and re.search(r"^description: ", front, re.M)
     assert not (ROOT / "skill").exists() and not (ROOT / "install.sh").exists()
 
 
 def test_skill_names_the_real_install_and_run_commands():
-    text = SKILL.read_text()
+    text = SKILL.read_text(encoding="utf-8")
     assert "uv tool install git+https://github.com/safety-research/viz" in text
     assert "viz run " in text and "viz/install.sh" not in text and "run `install.sh`" not in text
 

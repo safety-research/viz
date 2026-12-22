@@ -225,9 +225,9 @@ class Figure:
         p.parent.mkdir(parents=True, exist_ok=True)
         ext = p.suffix.lower()
         if ext == ".svg":
-            p.write_text(self.svg(embed_fonts=True))
+            p.write_text(self.svg(embed_fonts=True), encoding="utf-8")
         elif ext in (".html", ".htm"):
-            p.write_text(self.html())
+            p.write_text(self.html(), encoding="utf-8")
         elif ext == ".png":
             from .render import render_png
             render_png(self.svg(), p, scale or self._png_scale())

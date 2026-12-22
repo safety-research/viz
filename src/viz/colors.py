@@ -76,7 +76,7 @@ def load_roles(path: str | Path) -> None:
     """Take the roles from a JSON file: {"baseline": ..., "intervention": [...], "ordered": [...]}."""
     p = Path(path)
     _global.clear()
-    _global.update(normalize(json.loads(p.read_text())))
+    _global.update(normalize(json.loads(p.read_text(encoding="utf-8"))))
     _state.update(loaded=True, source=p.resolve())
 
 
