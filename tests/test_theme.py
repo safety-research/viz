@@ -47,7 +47,7 @@ def test_every_color_lives_in_the_theme():
     src = Path(viz.__file__).parent
     for p in src.rglob("*.py"):
         if p.name not in ("theme.py", "access.py", "render.py"):
-            assert not re.findall(r"[\"']#[0-9A-Fa-f]{6}[\"']", p.read_text()), p.name
+            assert not re.findall(r"[\"']#[0-9A-Fa-f]{6}[\"']", p.read_text(encoding="utf-8")), p.name
 
 
 def test_the_gallery_follows_its_own_rules_in_the_dark_theme():

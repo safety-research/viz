@@ -31,6 +31,9 @@ def home() -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdin, sys.stdout):  # piped specs and alt text are UTF-8 on Windows too
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(prog="viz", description="House-style figures: SVG, PNG (2x), PDF.")
     ap.add_argument("--theme", choices=["light", "dark"], help="draw in the light (default) or dark theme")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -66,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         for p in build(Path(a.out)):
             print(p)
         if a.examples:
-            Path(a.examples).write_text(examples())
+            Path(a.examples).write_text(examples(), encoding="utf-8")
             print(a.examples)
         if a.readme:
             update_readme(Path(a.readme))
@@ -92,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
         import json
         from .checks import check
         from .spec import from_spec
-        raw = json.loads(sys.stdin.read() if a.spec == "-" else Path(a.spec).read_text())
+        raw = json.loads(sys.stdin.read() if a.spec == "-" else Path(a.spec).read_text(encoding="utf-8"))
         bad = 0
         for i, s in enumerate(raw if isinstance(raw, list) else [raw]):
             where = s.get("out") or f"figure {i + 1}"

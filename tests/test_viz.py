@@ -182,9 +182,9 @@ def test_exports(tmp_path):
     assert Image.open(png).size[0] == 2016  # 2x of 1008
     pdf = f.save(tmp_path / "f.pdf")
     assert pdf.read_bytes()[:5] == b"%PDF-"
-    svg = f.save(tmp_path / "f.svg").read_text()
+    svg = f.save(tmp_path / "f.svg").read_text(encoding="utf-8")
     assert "@font-face" in svg and "base64" in svg
-    html = f.save(tmp_path / "f.html").read_text()
+    html = f.save(tmp_path / "f.html").read_text(encoding="utf-8")
     assert "fonts.googleapis.com" in html and "<svg" in html
     assert f.png(scale=1)[:4] == b"\x89PNG"
 
@@ -210,7 +210,7 @@ def test_the_examples_page_is_generated_from_the_gallery():
 
     from viz.gallery import examples
     page = Path(__file__).resolve().parents[1] / "examples" / "README.md"
-    assert page.read_text() == examples(), REBUILD
+    assert page.read_text(encoding="utf-8") == examples(), REBUILD
 
 
 def test_the_readme_gallery_is_generated_and_every_template_has_its_image():
@@ -218,7 +218,7 @@ def test_the_readme_gallery_is_generated_and_every_template_has_its_image():
 
     from viz.gallery import EXAMPLES, ORDER, STEM, about, readme_gallery
     root = Path(__file__).resolve().parents[1]
-    assert readme_gallery() in (root / "README.md").read_text(), REBUILD
+    assert readme_gallery() in (root / "README.md").read_text(encoding="utf-8"), REBUILD
     assert len(set(ORDER)) == len(ORDER)  # each template in one section
     assert sorted(p.stem for p in EXAMPLES.glob("*.py")) == sorted(STEM.values())  # and every script in a section
     assert all(about(n) != n for n in ORDER)  # each says what it is for

@@ -52,7 +52,7 @@ def render_file(path: str | Path, out: str | Path | None = None, scale: float | 
     """Render a JSON file holding one spec or a list of specs (each may carry its own "out").
     Returns the written paths, or (path, Figure) pairs with figures=True."""
     p = Path(path)
-    raw = json.loads(p.read_text() if str(path) != "-" else __import__("sys").stdin.read())
+    raw = json.loads(p.read_text(encoding="utf-8") if str(path) != "-" else __import__("sys").stdin.read())
     specs = raw if isinstance(raw, list) else [raw]
     written = []
     for i, s in enumerate(specs):
