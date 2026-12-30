@@ -38,6 +38,24 @@ def pareto(pts: list[tuple[str, float, float]], frontier: str) -> list[int]:
     return sorted(keep, key=lambda i: (pts[i][1], pts[i][2], i))
 
 
+def _clip_line_to_box(
+    slope: float, icpt: float, xlo: float, xhi: float, ylo: float, yhi: float
+) -> tuple[tuple[float, float], tuple[float, float]] | None:
+    """Intersect y = slope * x + icpt with [xlo, xhi] x [ylo, yhi], preserving slope."""
+    if slope == 0:
+        if ylo <= icpt <= yhi:
+            return ((xlo, icpt), (xhi, icpt))
+        return None
+    xa, xb = (ylo - icpt) / slope, (yhi - icpt) / slope
+    x1 = max(xlo, min(xa, xb))
+    x2 = min(xhi, max(xa, xb))
+    if x1 >= x2:
+        return None
+    y1 = min(max(slope * x1 + icpt, ylo), yhi)
+    y2 = min(max(slope * x2 + icpt, ylo), yhi)
+    return ((x1, y1), (x2, y2))
+
+
 def _groups(points):
     """{group: [(x, y), ...]} -> the same dict, or None when points are single labeled points."""
     if not isinstance(points, Mapping) or not points:
@@ -127,7 +145,8 @@ def scatter(points, *, labels=None, label_offsets=None, color="intervention", co
         ref_lines = []
         if diagonal:
             a, b = max(xlo, ylo), min(xhi, yhi)
-            ref_lines.append(((a, a), (b, b), diagonal if isinstance(diagonal, str) else None, "diagonal"))
+            if b > a:
+                ref_lines.append(((a, a), (b, b), diagonal if isinstance(diagonal, str) else None, "diagonal"))
         if trend is not None:
             if trend == "fit":
                 mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
@@ -136,13 +155,9 @@ def scatter(points, *, labels=None, label_offsets=None, color="intervention", co
                 icpt = my - slope * mx
             else:
                 slope, icpt = trend
-            x_a, x_b = xlo, xhi
-            # clip to the plot box
-            pts_ = []
-            for xv in (x_a, x_b):
-                yv = slope * xv + icpt
-                pts_.append((xv, min(max(yv, ylo), yhi)))
-            ref_lines.append((pts_[0], pts_[1], trend_label, "trend"))
+            clipped = _clip_line_to_box(slope, icpt, xlo, xhi, ylo, yhi)
+            if clipped is not None:
+                ref_lines.append((clipped[0], clipped[1], trend_label, "trend"))
         for (x1, y1), (x2, y2), lab, kind in ref_lines:
             if kind == "diagonal":
                 out.append(S.line(X(x1), Y(y1), X(x2), Y(y2), th.MUTED, 1.5))

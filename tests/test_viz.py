@@ -243,3 +243,33 @@ def test_a_single_line_can_end_in_its_value_alone():
                 title="Eval awareness rose from 2.1% to 18.5%")
     svg = f.svg()
     assert ">18.5%</tspan>" in svg and ">Eval awareness</tspan>" not in svg
+
+
+def test_scatter_trendline_clipping_and_disjoint_diagonal():
+    import re
+    from viz.charts.scatter import _clip_line_to_box
+
+    # Analytical box clipping preserves slope/intercept and omits out-of-box lines
+    seg = _clip_line_to_box(2.0, -5.0, 0.0, 10.0, 0.0, 10.0)
+    assert seg == ((2.5, 0.0), (7.5, 10.0))
+    assert _clip_line_to_box(0.0, 5.0, 0.0, 10.0, 0.0, 10.0) == ((0.0, 5.0), (10.0, 5.0))
+    assert _clip_line_to_box(0.0, 50.0, 0.0, 10.0, 0.0, 10.0) is None
+    assert _clip_line_to_box(1.0, 100.0, 0.0, 10.0, 0.0, 10.0) is None
+
+    # End-to-end SVG: y = 2x - 5 on [0, 10] x [0, 10] must clip x to [2.5, 7.5], not span full width
+    pts = {"a": (3.0, 1.0), "b": (5.0, 5.0), "c": (7.0, 9.0)}
+    svg_fit = vl.scatter(pts, xdomain=(0, 10), ydomain=(0, 10), trend="fit").render(800).svg
+    m = re.search(r'<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"[^>]*stroke-dasharray="4 4"', svg_fit)
+    assert m is not None
+    x1, y1, x2, y2 = map(float, m.groups())
+    assert x2 - x1 < 420.0 and y1 > y2
+
+    # Out-of-box trendline emits no dashed line at all
+    svg_oob = vl.scatter(pts, xdomain=(0, 10), ydomain=(0, 10), trend=(0.0, 50.0)).render(800).svg
+    assert 'stroke-dasharray="4 4"' not in svg_oob
+
+    # Disjoint x/y domains with diagonal=True emit no diagonal line
+    disjoint = {"a": (0.0, 100.0), "b": (5.0, 120.0)}
+    svg_no_diag = vl.scatter(disjoint, xdomain=(0, 10), ydomain=(90, 130), diagonal=False).render(800).svg
+    svg_diag = vl.scatter(disjoint, xdomain=(0, 10), ydomain=(90, 130), diagonal=True).render(800).svg
+    assert svg_diag == svg_no_diag
