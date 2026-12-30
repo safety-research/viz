@@ -102,7 +102,7 @@ templates are in [examples/](../examples/README.md).
 | **Bars and dots** | |
 | `hbar(data, ...)` | Rates by condition or model. One series or grouped (`series=[...]`), `notes`, `ci`, a `ref` line, `viz.section("heading")` rows, `runs=` dots. The legend of grouped bars starts where the bars start (at the left edge when it would not fit there). |
 | `bars(data, ...)` | Vertical bars: the baseline next to the intervention per model, value on top, whiskers, a dashed `ref` line. `runs={label: [v, ...]}` draws each run or seed as a dot over its bar. |
-| `dotplot(data, ...)` | Effects with intervals on one axis (a forest plot): a dot per row, `ci`, a `ref` line, `series` offsets, `notes`. |
+| `dotplot(data, ...)` | Effects with intervals on one axis (a forest plot): a dot per row, `ci`, a `ref` line, `series` offsets, `row_bands` (on by default for multi-series), `row_dividers`, `notes`. |
 | `dumbbell(data, ...)` | Before and after per model, such as judge ratings before and after training. |
 | `stacked(data, series=...)` | Where the outcomes went: shares per condition, good, neutral and bad in blue, beige and orange. |
 | `likert(data, scale=...)` | Answers on an ordered scale (a −3 to +3 self-report, ratings) as diverging bars: low answers left of center in orange shades, high answers right in blue, neutral split across the center; `sort=True` orders rows by net share. |

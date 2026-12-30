@@ -284,3 +284,63 @@ def test_panels_share_each_panels_own_legend():
     assert ">Control<" in svg and ">Treatment<" in svg and ">Search<" in svg
     assert fig.body(960).legend == [("Control", th.color("gray")), ("Treatment", th.color("orange")),
                                     ("Search", th.color("blue"))]
+
+
+def test_dotplot_row_bands_and_dividers():
+    single = {"A": 0.1, "B": 0.2, "C": 0.3, "D": 0.4}
+    multi = {"A": [0.31, 0.22, 0.27], "B": [-0.05, 0.03, -0.12], "C": [0.14, 0.18, 0.09], "D": [0.40, 0.33, 0.45]}
+    series = ["s1", "s2", "s3"]
+    band_pat = lambda fill: rf'<rect x="0" y="[\d.]+" width="960" height="[\d.]+" fill="{re.escape(fill)}"/>'
+    div_pat = lambda stroke: rf'<line x1="0" y1="([\d.]+)" x2="960" y2="\1" stroke="{re.escape(stroke)}" stroke-width="0.75"/>'
+
+    # single-series default: unchanged (no bands, no dividers)
+    s_svg = vl.dotplot(single, unit="").render(960).svg
+    assert not re.findall(band_pat(th.EP_CARD), s_svg)
+    assert not re.findall(div_pat(th.RULE), s_svg)
+
+    # multi-series default: alternating bands on odd rows, drawn before gridlines, no dividers
+    m_svg = vl.dotplot(multi, series=series, ref=0, unit="").render(960).svg
+    bands = re.findall(band_pat(th.EP_CARD), m_svg)
+    assert len(bands) == 2
+    assert not re.findall(div_pat(th.RULE), m_svg)
+    assert m_svg.index(bands[0]) < m_svg.index(f'stroke="{th.GRID}"')
+    # dots and ref-line halos on banded rows match the band fill
+    assert f'stroke="{th.EP_CARD}" stroke-width="1.5"' in m_svg
+    assert f'stroke="{th.BG}" stroke-width="1.5"' in m_svg
+    assert f'stroke="{th.EP_CARD}" stroke-width="5"' in m_svg
+
+    # multi-series opt-out and switching to row_dividers
+    off_svg = vl.dotplot(multi, series=series, unit="", row_bands=False).render(960).svg
+    assert not re.findall(band_pat(th.EP_CARD), off_svg)
+    assert not re.findall(div_pat(th.RULE), off_svg)
+
+    div_svg = vl.dotplot(multi, series=series, unit="", row_dividers=True).render(960).svg
+    assert not re.findall(band_pat(th.EP_CARD), div_svg)
+    assert len(re.findall(div_pat(th.RULE), div_svg)) == 3
+
+    both_svg = vl.dotplot(multi, series=series, unit="", row_bands=True, row_dividers=True).render(960).svg
+    assert len(re.findall(band_pat(th.EP_CARD), both_svg)) == 2
+    assert len(re.findall(div_pat(th.RULE), both_svg)) == 3
+
+    # single-series explicit opt-in
+    assert len(re.findall(band_pat(th.EP_CARD), vl.dotplot(single, unit="", row_bands=True).render(960).svg)) == 2
+    assert len(re.findall(div_pat(th.RULE), vl.dotplot(single, unit="", row_dividers=True).render(960).svg)) == 3
+
+    # sections: section rows unbanded, parity resets per section, no divider right after a section heading
+    sec_data = [("A", [1, 2]), ("B", [3, 4]), vl.section("Group 2"), ("C", [5, 6]), ("D", [7, 8])]
+    sec_band = vl.dotplot(sec_data, series=["x", "y"], unit="").render(960).svg
+    assert len(re.findall(band_pat(th.EP_CARD), sec_band)) == 2
+    sec_div = vl.dotplot(sec_data, series=["x", "y"], unit="", row_dividers=True).render(960).svg
+    assert len(re.findall(div_pat(th.RULE), sec_div)) == 2  # A|B and C|D only
+
+    # dark theme and JSON spec support
+    vl.set_defaults(theme="dark")
+    try:
+        dark_svg = vl.dotplot(multi, series=series, unit="", row_bands=True, row_dividers=True).render(960).svg
+        assert len(re.findall(band_pat(th.EP_CARD), dark_svg)) == 2
+        assert len(re.findall(div_pat(th.RULE), dark_svg)) == 3
+    finally:
+        vl.set_defaults(theme="light")
+
+    spec_fig = vl.from_spec({"chart": "dotplot", "data": multi, "series": series, "unit": "", "row_dividers": True})
+    assert len(re.findall(div_pat(th.RULE), spec_fig.render(960).svg)) == 3
