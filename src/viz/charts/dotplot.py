@@ -19,7 +19,7 @@ from .common import UNSET, as_set, resolve_unit, row_colors, series_colors
 def dotplot(data, *, series=None, color=None, colors=None, highlight=None, accent="intervention", sort=False,
             domain=None, ticks=None, step=None, zero=False, unit=UNSET, decimals=None, fmt=None, signed=False,
             tick_format=None, ci=None, ref=None, ref_label=None, notes=None, values=True, xlabel=None,
-            row_height=None, dot_size=None, label_width=None,
+            row_height=None, dot_size=None, label_width=None, row_bands=None, row_dividers=False,
             title=None, subtitle=None, legend=None, legend_position=None, width=None) -> Figure:
     """Dot plot (forest plot): a dot per row, an optional horizontal interval, labels on the left.
 
@@ -30,6 +30,9 @@ def dotplot(data, *, series=None, color=None, colors=None, highlight=None, accen
     notes: {label: "n = 400"} muted text after the value. xlabel: the measure, under the axis.
     unit: '%' by default (rates, differences in points); '' for scores and effect sizes. The axis includes zero
     only when zero=True or a value, interval or ref needs it.
+    row_bands: faint background band behind alternating rows across the label column and plot area (defaults to True
+    when series has two or more entries and row_dividers is False, False for a single series).
+    row_dividers: thin horizontal rule between consecutive data rows across the full width (default False).
     """
     rows, ns, names = D.rows(data, series)
     names = list(series) if series is not None else names
@@ -129,9 +132,30 @@ def dotplot(data, *, series=None, color=None, colors=None, highlight=None, accen
                 y += h
         bottom = y
         out = []
+        bands = (ns > 1 and not row_dividers) if row_bands is None else bool(row_bands)
+        dividers = bool(row_dividers)
+        row_bg_by_idx: dict[int, str] = {}
+        divider_ys: list[float] = []
+        if bands or dividers:
+            band_i = 0
+            prev_data = False
+            for idx, (r, yy, h) in enumerate(layout):
+                if r.section:
+                    band_i = 0
+                    prev_data = False
+                    continue
+                if bands and band_i % 2 == 1:
+                    out.append(S.rect(0, yy, W, h, th.EP_CARD))
+                    row_bg_by_idx[idx] = th.EP_CARD
+                if dividers and prev_data:
+                    divider_ys.append(yy)
+                band_i += 1
+                prev_data = True
         for t in tk:
             out.append(S.line(x(t), top, x(t), bottom, th.GRID))
             out.append(S.text(x(t), bottom + 20, tfmt(t), th.TICK_SIZE, th.MUTED, "middle"))
+        for dy in divider_ys:
+            out.append(S.line(0, dy, W, dy, th.RULE, 0.75))
         if ref is not None:
             out.append(S.line(x(ref), top, x(ref), bottom, th.INK2, 1.2))
             if ref_label:
@@ -144,10 +168,11 @@ def dotplot(data, *, series=None, color=None, colors=None, highlight=None, accen
 
         labels_svg = []
         k = 0
-        for r, yy, h in layout:
+        for idx, (r, yy, h) in enumerate(layout):
             if r.section:
                 out.append(S.text(0, yy + 24, r.label, 13, th.MUTED, weight=600))
                 continue
+            row_bg = row_bg_by_idx.get(idx, th.BG)
             size, wt, fill = lab_style(r)
             lines = lab_lines[r.label]
             lh = size * 1.25
@@ -162,7 +187,7 @@ def dotplot(data, *, series=None, color=None, colors=None, highlight=None, accen
                 c = r.ci[j] if r.ci else None
                 if c:
                     out.append(S.line(x(c[0]), cy, x(c[1]), cy, col, 2.2, cap="round"))
-                out.append(S.circle(x(v), cy, rad, col, th.BG, 1.5))
+                out.append(S.circle(x(v), cy, rad, col, row_bg, 1.5))
                 if values:
                     vw, vf = val_style(r)
                     parts = [(fmtv(v), {"size": vs, "weight": vw, "fill": vf})]
@@ -176,7 +201,7 @@ def dotplot(data, *, series=None, color=None, colors=None, highlight=None, accen
                         left = min(x(v) - rad, x(c[0]) if c else x(v)) - 8
                         if left - lw >= L + 2 and not crosses_ref(left - lw, left):
                             lx, anchor = left, "end"
-                    halo = th.BG if ref is not None else None
+                    halo = row_bg if ref is not None else None
                     labels_svg.append(S.spans(lx, cy + vs * 0.36, parts, anchor=anchor, halo=halo))
             k += 1
         out += labels_svg
